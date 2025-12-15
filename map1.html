@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Web Map PM2.5</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+body{
+  margin:0;
+  font-family:'Kanit',sans-serif;
+  background:#eef2f7;
+  color:#333;
+}
+
+/* ===== HEADER ===== */
+#header{
+  background:linear-gradient(90deg,#1e88e5,#1565c0);
+  color:#fff;
+  padding:14px;
+  text-align:center;
+  font-size:1.9em;
+  font-weight:600;
+  letter-spacing:.5px;
+  box-shadow:0 4px 10px rgba(0,0,0,.2);
+}
+
+/* ===== MAP ===== */
+#map-container{
+  position:relative;
+  height:calc(100vh - 70px);
+}
+#map{width:100%;height:100%;}
+
+/* ===== SEARCH ===== */
+#searchBar{
+  position:absolute;
+  top:18px;
+  left:18px;
+  z-index:1000;
+  background:rgba(255,255,255,.95);
+  backdrop-filter:blur(8px);
+  padding:14px;
+  border-radius:14px;
+  box-shadow:0 8px 25px rgba(0,0,0,.2);
+  display:flex;
+  gap:10px;
+}
+#provinceInput{
+  padding:10px 14px;
+  border-radius:8px;
+  border:1px solid #ccc;
+  font-size:1em;
+  min-width:210px;
+}
+#provinceInput:focus{
+  outline:none;
+  border-color:#1e88e5;
+}
+#searchBar button{
+  padding:10px 18px;
+  background:#43a047;
+  color:#fff;
+  border:none;
+  border-radius:8px;
+  font-weight:600;
+  cursor:pointer;
+}
+#searchBar button:hover{background:#2e7d32}
+
+/* ===== LEGEND ===== */
+.legend{
+  position:absolute;
+  bottom:20px;
+  left:18px;
+  z-index:1000;
+  background:#fff;
+  padding:14px;
+  border-radius:14px;
+  box-shadow:0 8px 25px rgba(0,0,0,.25);
+  display:none;
+  font-size:.95em;
+}
+.legend b{
+  display:block;
+  margin-bottom:6px;
+  font-size:1.05em;
+}
+.legend .item{
+  display:flex;
+  align-items:center;
+  margin-bottom:5px;
+}
+.legend .swatch{
+  width:14px;
+  height:14px;
+  border-radius:50%;
+  margin-right:8px;
+  border:1px solid #0003;
+}
+
+/* ===== POPUP ===== */
+.custom-popup h4{
+  margin:0 0 6px;
+  font-size:1.15em;
+  border-bottom:1px solid #eee;
+}
+.pm-value{
+  font-size:1.5em;
+  font-weight:600;
+}
+</style>
+</head>
+
+<body>
+<div id="header">🇹🇭 แผนที่เฝ้าระวัง PM2.5 และจุดความร้อน</div>
+
+<div id="map-container">
+  <div id="searchBar">
+    <input id="provinceInput" placeholder="ค้นหาจังหวัด เช่น กรุงเทพฯ" />
+    <button onclick="searchProvince()">🔍 ค้นหา</button>
+  </div>
+  <div id="map"></div>
+  <div class="legend"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+
+// ================= MAP =================
+const map=L.map('map').setView([13.378780045595407, 103.8840390764935],12);
+
+// ================= BASEMAP =================
+const osm=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
+const stamen=L.tileLayer('https://stamen-tiles.a.ssl.fastly.net/toner/{z}/{x}/{y}.png',{maxZoom:20});
+const esri=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19});
+
+// ================= WMS =================
+const geoserverURL='http://localhost:8080/geoserver/web888/wms?';
+function wmsLayer(name,url=geoserverURL){
+  return L.tileLayer.wms(url,{
+    layers:name,
+    format:'image/png',
+    transparent:true
+  });
+}
+
+const tha_tambon=wmsLayer('web888:tha_tambon');
+const tha_amphoe=wmsLayer('web888:tha_amphoe');
+const tha_province=wmsLayer('web888:tha_province');
+const plk_roads=wmsLayer('web888:plk_roads');
+const plk_hospitals=wmsLayer('web888:plk_hospitals');
+const plk_buildings=wmsLayer('web888:plk_buildings');
+const plk_waterways=wmsLayer('agi_students:plk_waterways','http://localhost:8080/geoserver/agi_students/wms');
+plk_waterways.options.opacity=.6;
+const plk_landmarks=wmsLayer('agi_students:plk_landmarks','http://localhost:8080/geoserver/agi_students/wms');
+plk_waterways.options.opacity=.6;
+const house=wmsLayer('web888:house','http://localhost:8080/geoserver/agi_students/wms');
+plk_waterways.options.opacity=.6;
+// ================= LAYERS =================
+const pm25Layer=L.layerGroup().addTo(map);
+const hotspotLayer=L.layerGroup().addTo(map);
+let provinceFeatures=[];
+let highlightLayer;
+const legend=document.querySelector(".legend");
+
+// ================= COLOR =================
+function pmColor(v){
+  if(v<=25)return"#2ecc71";
+  if(v<=37)return"#f1c40f";
+  if(v<=50)return"#e67e22";
+  if(v<=90)return"#e74c3c";
+  return"#8e44ad";
+}
+function pmText(v){
+  if(v<=25)return"ดีมาก";
+  if(v<=37)return"ปานกลาง";
+  if(v<=50)return"เริ่มกระทบ";
+  if(v<=90)return"กระทบ";
+  return"รุนแรง";
+}
+
+// ================= PM2.5 =================
+async function loadPM25(){
+  try{
+    const r=await fetch("proxy_pm25.php");
+    const d=await r.json();
+    pm25Layer.clearLayers();
+    (d.stations||[]).forEach(s=>{
+      const pm=+s.AQILast?.PM25?.value;
+      if(!isNaN(pm)){
+        L.circleMarker([+s.lat,+s.long],{
+          radius:7,
+          fillColor:pmColor(pm),
+          color:"#222",
+          weight:.8,
+          fillOpacity:.9
+        }).bindPopup(`
+          <div class="custom-popup">
+            <h4>${s.name_th||s.name_en||"สถานีวัด"}</h4>
+            PM2.5 <span class="pm-value" style="color:${pmColor(pm)}">${pm}</span><br>
+            ${pmText(pm)}
+          </div>
+        `).addTo(pm25Layer);
+      }
+    });
+  }catch(e){console.warn(e);}
+}
+loadPM25();
+setInterval(loadPM25,600000);
+
+// ================= HOTSPOT =================
+async function loadHotspots(){
+  try{
+    const r=await fetch("hot.json");
+    const d=await r.json();
+    hotspotLayer.clearLayers();
+    (d.hotspots_thailand||[]).forEach(h=>{
+      L.circleMarker([+h.latitude,+h.longitude],{
+        radius:5,
+        fillColor:"#e74c3c",
+        color:"#000",
+        fillOpacity:.8
+      }).bindPopup(`
+        <div class="custom-popup">
+          <h4>🔥 จุดความร้อน</h4>
+          จังหวัด ${h.province||"-"}<br>
+          ${h.date_time||""}
+        </div>
+      `).addTo(hotspotLayer);
+    });
+  }catch(e){console.warn(e);}
+}
+loadHotspots();
+
+// ================= GEOJSON =================
+fetch("/web_p888/data/thai_province.geojson")
+.then(r=>r.json())
+.then(g=>{
+  provinceFeatures=g.features;
+  const layer=L.geoJSON(g,{
+    style:{color:"#1e88e5",weight:1.4,fillOpacity:.05}
+  });
+  layerControl.addOverlay(layer,"ขอบเขตจังหวัด (GeoJSON)");
+});
+
+// ================= LAYER CONTROL =================
+const layerControl=L.control.layers(
+  {"OSM":osm,"Satellite":esri,"Toner":stamen},
+  {
+    "PM2.5":pm25Layer,
+    "Hotspot":hotspotLayer,
+    "จังหวัด (WMS)":tha_province,
+    "อำเภอ":tha_amphoe,
+    "ตำบล":tha_tambon,
+    "ถนน":plk_roads,
+    "โรงพยาบาล":plk_hospitals,
+    "อาคาร":plk_buildings,
+    "ลำน้ำ":plk_waterways,
+    "Landmark":plk_landmarks,
+    "house":house
+  },
+  {collapsed:false}
+).addTo(map);
+
+// ================= LEGEND =================
+function updateLegend(){
+  let h="";
+  if(map.hasLayer(pm25Layer)){
+    h+=`<b>PM2.5</b>
+    <div class="item"><div class="swatch" style="background:#2ecc71"></div>ดี</div>
+    <div class="item"><div class="swatch" style="background:#e74c3c"></div>กระทบ</div>`;
+  }
+  if(map.hasLayer(hotspotLayer)){
+    h+=`<hr><b>Hotspot</b>
+    <div class="item"><div class="swatch" style="background:#e74c3c"></div>ไฟ</div>`;
+  }
+  legend.innerHTML=h;
+  legend.style.display=h?"block":"none";
+}
+map.on("overlayadd overlayremove",updateLegend);
+updateLegend();
+
+// ================= SEARCH =================
+function searchProvince(){
+  if(!provinceFeatures.length){
+    alert("ข้อมูลจังหวัดยังไม่โหลด");
+    return;
+  }
+  const q=provinceInput.value.toLowerCase();
+  const f=provinceFeatures.find(p=>
+    p.properties.PROV_NAM_T.toLowerCase().includes(q)
+  );
+  if(!f){alert("ไม่พบจังหวัด");return;}
+  if(highlightLayer)map.removeLayer(highlightLayer);
+  highlightLayer=L.geoJSON(f,{
+    style:{color:"#ffeb3b",weight:4,fillOpacity:.4}
+  }).addTo(map);
+  map.fitBounds(highlightLayer.getBounds(),{padding:[40,40]});
+}
+</script>
+</body>
+</html>

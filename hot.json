@@ -1,0 +1,209 @@
+{
+  "retrieval_info": {
+    "source": "Simulated Data based on GISTDA/FIRMS structure",
+    "timestamp": "2025-12-15T14:15:51Z",
+    "notes": "นี่คือข้อมูลจำลอง 20 จุด เพื่อแสดงโครงสร้าง JSON เท่านั้น ข้อมูลจริงอาจแตกต่างกัน"
+  },
+  "hotspots_thailand": [
+    {
+      "id": 1,
+      "province": "เชียงใหม่",
+      "latitude": 19.3456,
+      "longitude": 98.6789,
+      "brightness": 325.8,
+      "confidence": "high",
+      "frp": 20.1,
+      "acq_time": "0400"
+    },
+    {
+      "id": 2,
+      "province": "ลำปาง",
+      "latitude": 18.2345,
+      "longitude": 99.4567,
+      "brightness": 310.2,
+      "confidence": "nominal",
+      "frp": 12.5,
+      "acq_time": "0430"
+    },
+    {
+      "id": 3,
+      "province": "น่าน",
+      "latitude": 18.7890,
+      "longitude": 100.7890,
+      "brightness": 330.1,
+      "confidence": "high",
+      "frp": 25.9,
+      "acq_time": "0515"
+    },
+    {
+      "id": 4,
+      "province": "แม่ฮ่องสอน",
+      "latitude": 19.0123,
+      "longitude": 97.9012,
+      "brightness": 305.5,
+      "confidence": "low",
+      "frp": 8.4,
+      "acq_time": "0530"
+    },
+    {
+      "id": 5,
+      "province": "ตาก",
+      "latitude": 16.7890,
+      "longitude": 98.7890,
+      "brightness": 318.9,
+      "confidence": "nominal",
+      "frp": 16.7,
+      "acq_time": "0600"
+    },
+    {
+      "id": 6,
+      "province": "นครราชสีมา",
+      "latitude": 14.7890,
+      "longitude": 102.0123,
+      "brightness": 315.0,
+      "confidence": "high",
+      "frp": 14.0,
+      "acq_time": "0645"
+    },
+    {
+      "id": 7,
+      "province": "ขอนแก่น",
+      "latitude": 16.4567,
+      "longitude": 102.8901,
+      "brightness": 308.2,
+      "confidence": "nominal",
+      "frp": 9.9,
+      "acq_time": "0700"
+    },
+    {
+      "id": 8,
+      "province": "อุบลราชธานี",
+      "latitude": 15.2345,
+      "longitude": 104.8901,
+      "brightness": 322.4,
+      "confidence": "high",
+      "frp": 18.3,
+      "acq_time": "0730"
+    },
+    {
+      "id": 9,
+      "province": "กาญจนบุรี",
+      "latitude": 14.3456,
+      "longitude": 99.2345,
+      "brightness": 312.7,
+      "confidence": "nominal",
+      "frp": 13.1,
+      "acq_time": "0800"
+    },
+    {
+      "id": 10,
+      "province": "ราชบุรี",
+      "latitude": 13.5678,
+      "longitude": 99.7890,
+      "brightness": 302.1,
+      "confidence": "low",
+      "frp": 6.0,
+      "acq_time": "0845"
+    },
+    {
+      "id": 11,
+      "province": "ชัยภูมิ",
+      "latitude": 15.8901,
+      "longitude": 101.9012,
+      "brightness": 319.5,
+      "confidence": "high",
+      "frp": 17.5,
+      "acq_time": "0900"
+    },
+    {
+      "id": 12,
+      "province": "ปราจีนบุรี",
+      "latitude": 14.2345,
+      "longitude": 101.3456,
+      "brightness": 305.9,
+      "confidence": "nominal",
+      "frp": 10.2,
+      "acq_time": "0930"
+    },
+    {
+      "id": 13,
+      "province": "สุราษฎร์ธานี",
+      "latitude": 9.0123,
+      "longitude": 99.3456,
+      "brightness": 311.8,
+      "confidence": "nominal",
+      "frp": 11.5,
+      "acq_time": "1000"
+    },
+    {
+      "id": 14,
+      "province": "ภูเก็ต",
+      "latitude": 7.8901,
+      "longitude": 98.3456,
+      "brightness": 300.5,
+      "confidence": "low",
+      "frp": 5.1,
+      "acq_time": "1030"
+    },
+    {
+      "id": 15,
+      "province": "สตูล",
+      "latitude": 6.8901,
+      "longitude": 100.0123,
+      "brightness": 321.0,
+      "confidence": "high",
+      "frp": 19.8,
+      "acq_time": "1100"
+    },
+    {
+      "id": 16,
+      "province": "เพชรบูรณ์",
+      "latitude": 16.5678,
+      "longitude": 101.0123,
+      "brightness": 314.4,
+      "confidence": "nominal",
+      "frp": 15.6,
+      "acq_time": "1130"
+    },
+    {
+      "id": 17,
+      "province": "อุตรดิตถ์",
+      "latitude": 17.5678,
+      "longitude": 100.0123,
+      "brightness": 328.7,
+      "confidence": "high",
+      "frp": 23.4,
+      "acq_time": "1200"
+    },
+    {
+      "id": 18,
+      "province": "บุรีรัมย์",
+      "latitude": 14.9012,
+      "longitude": 103.0123,
+      "brightness": 307.5,
+      "confidence": "low",
+      "frp": 9.0,
+      "acq_time": "1230"
+    },
+    {
+      "id": 19,
+      "province": "พิษณุโลก",
+      "latitude": 16.8901,
+      "longitude": 100.2345,
+      "brightness": 317.0,
+      "confidence": "nominal",
+      "frp": 16.0,
+      "acq_time": "1300"
+    },
+    {
+      "id": 20,
+      "province": "เลย",
+      "latitude": 17.5678,
+      "longitude": 101.8901,
+      "brightness": 323.5,
+      "confidence": "high",
+      "frp": 21.2,
+      "acq_time": "1330"
+    }
+  ]
+}

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Thailand Web GIS Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- Leaflet -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="L.Control.MousePosition.css"/>
+</head>
+
+<body>
+
+<div id="header">Thailand Web GIS Dashboard</div>
+
+<div id="map-container">
+
+  <!-- Search -->
+  <div id="searchBar">
+    <input id="provinceInput" type="text" placeholder="ค้นหาจังหวัด..." />
+    <button onclick="searchProvince()">ค้นหา</button>
+  </div>
+
+  <!-- Map -->
+  <div id="map"></div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <b>PM2.5 (µg/m³)</b>
+    <div class="item"><div class="swatch" style="background:#2ecc71"></div> ≤ 25 ดี</div>
+    <div class="item"><div class="swatch" style="background:#f1c40f"></div> 26–37 ปานกลาง</div>
+    <div class="item"><div class="swatch" style="background:#e67e22"></div> 38–50 เริ่มมีผล</div>
+    <div class="item"><div class="swatch" style="background:#e74c3c"></div> 51–90 ไม่ดี</div>
+    <div class="item"><div class="swatch" style="background:#8e44ad"></div> > 90 อันตราย</div>
+  </div>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ============================
+// MAP & BASEMAPS
+// ============================
+const map = L.map('map',{center:[13.7367,100.5232],zoom:6});
+
+const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
+const stamenToner = L.tileLayer('https://stamen-tiles.a.ssl.fastly.net/toner/{z}/{x}/{y}.png',{maxZoom:20});
+const esriImagery = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19});
+
+// ============================
+// WMS GeoServer
+// ============================
+const geoserverURL='http://localhost:8080/geoserver/web888/wms?';
+function wmsLayer(name){
+  return L.tileLayer.wms(geoserverURL,{
+    layers:name,format:'image/png',transparent:true,tiled:true
+  });
+}
+
+const tha_tambon=wmsLayer('web888:tha_tambon');
+const tha_amphoe=wmsLayer('web888:tha_amphoe');
+const tha_province=wmsLayer('web888:tha_province');
+const plk_roads=wmsLayer('web888:plk_roads');
+const plk_landmarks=wmsLayer('web888:plk_landmarks');
+const plk_hospitals=wmsLayer('web888:plk_hospitals');
+const plk_buildings=wmsLayer('web888:plk_buildings');
+
+// ============================
+// PM2.5
+// ============================
+const pm25Layer=L.layerGroup().addTo(map);
+
+function pmColor(v){
+  if(v===null||isNaN(v)) return '#999';
+  return v<=25?"#2ecc71":v<=37?"#f1c40f":v<=50?"#e67e22":v<=90?"#e74c3c":"#8e44ad";
+}
+
+async function loadPM25(){
+  try{
+    const res=await fetch("proxy_pm25.php");
+    const data=await res.json();
+    pm25Layer.clearLayers();
+
+    const stations=data.stations||data.data||[];
+    stations.forEach(s=>{
+      const lat=parseFloat(s.lat);
+      const lon=parseFloat(s.long);
+      const pm25=parseFloat(s.AQILast?.PM25?.value||s.pm25)||null;
+
+      if(!isNaN(lat)&&!isNaN(lon)){
+        L.circleMarker([lat,lon],{
+          radius:7,fillColor:pmColor(pm25),color:"#222",weight:0.8,fillOpacity:0.9
+        })
+        .bindPopup(`<b>PM2.5:</b> ${pm25 ?? "-"}`)
+        .addTo(pm25Layer);
+      }
+    });
+  }catch(e){console.error(e);}
+}
+
+loadPM25();
+setInterval(loadPM25,600000);
+
+// ============================
+// GeoJSON จังหวัด
+// ============================
+let thaiProvinceLayer;
+let provinceFeatures=[];
+
+fetch("/web_p888/data/thai_province.geojson")
+.then(r=>r.json())
+.then(data=>{
+  provinceFeatures=data.features;
+
+  thaiProvinceLayer=L.geoJSON(data,{
+    style:{color:"#0055ff",weight:2,fillOpacity:0.1},
+    onEachFeature:(f,l)=>{
+      const p=f.properties||{};
+      l.bindPopup(`
+        <b>ชื่อไทย:</b> ${p.PROV_NAM_T||"-"}<br>
+        <b>ชื่ออังกฤษ:</b> ${p.PROV_NAM_E||"-"}<br>
+        <b>รหัส:</b> ${p.PROV_CODE||"-"}
+      `);
+    }
+  });
+
+  layerControl.addOverlay(thaiProvinceLayer,"ขอบเขตจังหวัด (GeoJSON)");
+});
+
+// ============================
+// LAYER CONTROL (ขวาบน)
+// ============================
+const baseMaps={
+  "OSM":osm,
+  "Stamen Toner":stamenToner,
+  "ESRI World Imagery":esriImagery
+};
+
+const overlayMaps={
+  "ตำบล (WMS)":tha_tambon,
+  "อำเภอ (WMS)":tha_amphoe,
+  "จังหวัด (WMS)":tha_province,
+  "ถนน":plk_roads,
+  "แลนด์มาร์ค":plk_landmarks,
+  "โรงพยาบาล":plk_hospitals,
+  "อาคาร":plk_buildings,
+  "PM2.5":pm25Layer
+};
+
+const layerControl=L.control.layers(baseMaps,overlayMaps,{collapsed:false,position:"topright"}).addTo(map);
+
+// ============================
+// SEARCH จังหวัด
+// ============================
+let highlightLayer=null;
+
+function searchProvince(){
+  const input=document.getElementById("provinceInput").value.trim().toLowerCase();
+  if(!input) return alert("กรุณากรอกชื่อจังหวัด");
+
+  let found=null;
+  for(const f of provinceFeatures){
+    const p=f.properties;
+    const th=(p.PROV_NAM_T||"").toLowerCase();
+    const en=(p.PROV_NAM_E||"").toLowerCase();
+    if(th.includes(input)||en.includes(input)){found=f;break;}
+  }
+
+  if(!found) return alert("ไม่พบจังหวัดนี้");
+
+  if(highlightLayer) map.removeLayer(highlightLayer);
+  highlightLayer=L.geoJSON(found,{style:{color:"yellow",weight:4,fillOpacity:0.3}}).addTo(map);
+  map.fitBounds(highlightLayer.getBounds());
+}
+</script>
+
+</body>
+</html>
